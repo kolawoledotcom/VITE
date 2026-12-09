@@ -2,9 +2,15 @@ function Header(props) {
   return (
     <header className="sticky top-0 z-40 w-full min-h-20 flex flex-wrap items-center justify-between gap-4 px-4 md:px-8 py-4 bg-black">
 
-      <h2 className="text-white text-lg md:text-xl font-semibold">
-        VITE
-      </h2>
+      <div>
+        <h2 className="text-white text-lg md:text-xl font-semibold">
+          VITE
+        </h2>
+
+        <p className="text-neutral-400 text-xs mt-1">
+          Welcome, {props.userName}
+        </p>
+      </div>
 
       <div className="flex items-center gap-2 w-full md:w-auto">
 

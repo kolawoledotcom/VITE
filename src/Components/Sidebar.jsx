@@ -1,9 +1,10 @@
-import { FaHome, FaAlignLeft } from "react-icons/fa";
+import { FaHome, FaAlignLeft, FaSignOutAlt, FaUserCircle } from "react-icons/fa";
 
-function Sidebar({ activePage, onNavigate }) {
+function Sidebar({ activePage, onNavigate, onLogout }) {
   const navItems = [
     { name: "Home", icon: <FaHome />, page: "home" },
     { name: "Lyrics", icon: <FaAlignLeft />, page: "lyrics" },
+    { name: "Account", icon: <FaUserCircle />, page: "account" },
   ];
 
   return (
@@ -30,15 +31,28 @@ function Sidebar({ activePage, onNavigate }) {
             </button>
           ))}
         </nav>
+
+        <button
+          onClick={onLogout}
+          className="flex items-center gap-4 mt-6 text-neutral-400 hover:text-red-400 transition font-semibold"
+        >
+          <FaSignOutAlt />
+          Logout
+        </button>
       </aside>
 
       {/* Mobile header */}
       <header className="md:hidden fixed top-0 left-0 w-full bg-black text-white px-5 py-3 z-40">
         <div className="flex items-center justify-between mb-3">
           <h1 className="text-2xl font-bold">VITE</h1>
-          <span className="text-xs text-neutral-400">
-            Music for your mood
-          </span>
+
+          <button
+            onClick={onLogout}
+            className="flex items-center gap-2 text-sm text-neutral-400 hover:text-red-400"
+          >
+            <FaSignOutAlt />
+            Logout
+          </button>
         </div>
 
         <nav className="flex items-center gap-6">

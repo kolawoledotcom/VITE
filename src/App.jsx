@@ -3,14 +3,18 @@ import Sidebar from "./Components/Sidebar";
 import Header from "./Components/Header";
 import SongCard from "./Components/SongCard";
 import MusicPlayer from "./Components/MusicPlayer";
+import Account from "./Components/Account";
 import {
   searchTracks,
   getStreamUrl,
   getTrendingTracks,
 } from "./services/audius";
 import { getLyrics } from "./services/lyrics";
+import LandingPage from "./Auth/LandingPage";
+import AuthPage from "./Auth/AuthPage";
+import { supabase } from "./services/supabase";
 
-function App() {
+function MusicDashboard({ user }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [songs, setSongs] = useState([]);
   const [trendingSongs, setTrendingSongs] = useState([]);
@@ -39,9 +43,9 @@ function App() {
   useEffect(() => {
     const query = searchTerm.trim();
 
-    if (!query)  return;
-     
-    
+    if (!query) return;
+
+
 
     let active = true;
 
@@ -156,11 +160,11 @@ function App() {
 
   // Fetch lyrics for selected song
   useEffect(() => {
-    
+
     if (!currentSong) return;
-      
-      
-    
+
+
+
 
     let active = true;
 
@@ -296,6 +300,13 @@ function App() {
       <Sidebar
         activePage={activePage}
         onNavigate={setActivePage}
+        onLogout={async () => {
+          const { error } = await supabase.auth.signOut();
+
+          if (error) {
+            console.error("Logout failed:", error);
+          }
+        }}
       />
 
       <main className="flex-1 min-w-0 p-4 pt-28 pb-44 md:p-6 md:pb-32">
@@ -303,6 +314,11 @@ function App() {
         <Header
           searchTerm={searchTerm}
           setSearchTerm={setSearchTerm}
+          userName={
+            user.user_metadata?.display_name ||
+            user.email?.split("@")[0] ||
+            "Listener"
+          }
         />
 
         {/* Home page */}
@@ -433,7 +449,10 @@ function App() {
 
           </section>
         )}
-
+        {/* Account page */}
+        {activePage === "account" && (
+          <Account user={user} />
+        )}
       </main>
 
       <MusicPlayer
@@ -449,6 +468,82 @@ function App() {
       />
 
     </div>
+  );
+}
+
+function App() {
+  const [session, setSession] = useState(null);
+  const [authMode, setAuthMode] = useState(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error("Session error:", error);
+      }
+
+      setSession(data?.session ?? null);
+      setCheckingSession(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session);
+
+      if (event === "PASSWORD_RECOVERY") {
+        setAuthMode("reset");
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen bg-neutral-950 flex items-center justify-center text-white">
+        Loading VITE...
+      </div>
+    );
+  }
+
+  if (authMode === "reset") {
+    return (
+      <AuthPage
+        mode={authMode}
+        onModeChange={setAuthMode}
+        onBack={() => setAuthMode(null)}
+        onAuthSuccess={async () => {
+          const { data } = await supabase.auth.getSession();
+          setSession(data.session);
+          setAuthMode(null);
+        }}
+      />
+    );
+  }
+
+  if (session) {
+    return <MusicDashboard user={session.user} />;
+  }
+
+  if (authMode) {
+    return (
+      <AuthPage
+        mode={authMode}
+        onModeChange={setAuthMode}
+        onBack={() => setAuthMode(null)}
+        onAuthSuccess={async () => {
+          const { data } = await supabase.auth.getSession();
+          setSession(data.session);
+        }}
+      />
+    );
+  }
+  return (
+    <LandingPage
+      onSignIn={() => setAuthMode("signin")}
+      onSignUp={() => setAuthMode("signup")}
+    />
   );
 }
 
